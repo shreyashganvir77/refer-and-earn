@@ -41,8 +41,28 @@ async function updateUserProfile(userId, body) {
 
   if (body.company_id !== undefined) {
     const raw = body.company_id;
-    const isEmpty = raw === null || raw === "";
-    const cid = isEmpty ? null : parseBigIntParam(raw);
+    const normalized = Array.isArray(raw)
+      ? raw.filter((v) => v != null && String(v).trim() !== "")
+      : raw;
+    const normalizedStr =
+      normalized == null
+        ? ""
+        : Array.isArray(normalized)
+        ? normalized
+            .map((v) => String(v).trim())
+            .filter(Boolean)
+            .join(",")
+        : String(normalized).trim();
+
+    // Treat common "empty" shapes as no company selection (fresher).
+    const isEmpty =
+      normalized == null ||
+      normalizedStr === "" ||
+      normalizedStr === "," ||
+      normalizedStr.toLowerCase() === "null" ||
+      normalizedStr.toLowerCase() === "undefined";
+
+    const cid = isEmpty ? null : parseBigIntParam(normalizedStr);
     if (!isEmpty && !cid) {
       throw new Error("Invalid company_id");
     }
